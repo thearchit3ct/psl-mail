@@ -1,0 +1,40 @@
+services:
+  stalwart:
+    image: stalwartlabs/stalwart:latest
+    container_name: stalwart-mail
+    restart: unless-stopped
+    ports:
+      # SMTP
+      - "25:25"       # SMTP (MTA)
+      - "465:465"     # SMTPS (Submission over TLS)
+      - "587:587"     # Submission (STARTTLS)
+      # IMAP
+      - "143:143"     # IMAP (STARTTLS)
+      - "993:993"     # IMAPS
+      # POP3
+      - "110:110"     # POP3 (STARTTLS)
+      - "995:995"     # POP3S
+      # ManageSieve
+      - "4190:4190"
+    volumes:
+      - ./data:/opt/stalwart-mail
+    environment:
+      - TZ=Europe/Paris
+    networks:
+      - termix_termix-network
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.stalwart.rule: "Host(`mail.pslconferences.com`)"
+      traefik.http.routers.stalwart.entrypoints: "websecure"
+      traefik.http.routers.stalwart.tls.certresolver: "letsencrypt"
+      traefik.http.services.stalwart.loadbalancer.server.port: "8080"
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z localhost 8080 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+networks:
+  termix_termix-network:
+    external: true
